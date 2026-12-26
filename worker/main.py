@@ -2,8 +2,9 @@
 
 Usage: python worker/main.py --job <job.json>
 
-Runs fully on CPU (onnxruntime CPUExecutionProvider, OpenCV, ffmpeg) and
-reports progress to <outDir>/progress.json using atomic replaces.
+Uses the CUDA GPU when onnxruntime-gpu is installed and a GPU is present,
+otherwise runs on CPU. Reports progress to <outDir>/progress.json using
+atomic replaces.
 """
 import argparse
 import json
@@ -60,12 +61,31 @@ def report(out_dir, progress, stage):
 
 
 def load_model(model_path):
-    """Open the Wav2Lip ONNX session on CPU and resolve its input names."""
+    """Open the Wav2Lip ONNX session (CUDA when available, else CPU) and resolve its input names."""
     options = ort.SessionOptions()
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-    session = ort.InferenceSession(
-        model_path, sess_options=options, providers=["CPUExecutionProvider"]
-    )
+    providers = ["CPUExecutionProvider"]
+    if "CUDAExecutionProvider" in ort.get_available_providers():
+        # Load CUDA/cuDNN libraries installed next to onnxruntime-gpu, when the build supports it.
+        preload = getattr(ort, "preload_dlls", None)
+        if preload is not None:
+            try:
+                preload()
+            except Exception:
+                pass
+        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    try:
+        session = ort.InferenceSession(
+            model_path, sess_options=options, providers=providers
+        )
+    except Exception:
+        if providers[0] == "CPUExecutionProvider":
+            raise
+        print("CUDA tidak tersedia untuk onnxruntime; memakai CPU.", file=sys.stderr)
+        session = ort.InferenceSession(
+            model_path, sess_options=options, providers=["CPUExecutionProvider"]
+        )
+    print("onnxruntime providers:", session.get_providers(), file=sys.stderr)
     names = [item.name for item in session.get_inputs()]
     mel_name = "mel_spectrogram" if "mel_spectrogram" in names else names[0]
     video_name = "video_frames" if "video_frames" in names else names[1]

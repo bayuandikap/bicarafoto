@@ -1,13 +1,13 @@
 # BicaraFoto
 
-BicaraFoto turns one photo, a typed script and a voice into a talking-head video. Everything runs locally and free on CPU: a Python worker detects the face with YuNet, synthesises Indonesian speech (Edge TTS online or Piper offline), drives a Wav2Lip 256 ONNX model at 25 fps in the browser-less background and muxes the result into an H.264/AAC MP4 with ffmpeg. The Next.js UI stores projects in SQLite and shows live render progress.
+BicaraFoto turns one photo, a typed script and a voice into a talking-head video. Everything runs locally and free: a Python worker detects the face with YuNet, synthesises Indonesian speech (Edge TTS online or Piper offline), drives a Wav2Lip 256 ONNX model at 25 fps in the browser-less background and muxes the result into an H.264/AAC MP4 with ffmpeg. It runs on CPU, and uses a CUDA GPU automatically when one is available (for example on Google Colab). The Next.js UI stores projects in SQLite and shows live render progress.
 
 ## Requirements
 
 - Node.js 20 or newer (npm included)
 - Python 3.10-3.12 (with `venv`; on Debian/Ubuntu: `sudo apt install python3 python3-venv`)
 - About 1.5 GB of free disk space for models and the Python environment
-- CPU only, no GPU needed. Windows 11 with 8 GB RAM works.
+- CPU is enough, no GPU needed. Windows 11 with 8 GB RAM works. A CUDA GPU (for example a free Colab T4) makes rendering faster; see [Run on Google Colab (GPU)](#run-on-google-colab-gpu).
 - Internet access for `npm run setup` (downloads models) and for the Edge voices (Gadis, Ardi). The Piper voice works offline.
 
 ## Quick start
@@ -69,7 +69,7 @@ ffmpeg -> 16 kHz mono WAV -> mel spectrogram (80 mels, numpy only) -> 16-column 
 photo -> resize to <= 720p/1280 (even dims) -> YuNet face detect -> largest face crop
       |
       v
-Wav2Lip 256 ONNX (CPU, onnxruntime) for each mel chunk -> 25 fps frames -> ffmpeg libx264
+Wav2Lip 256 ONNX (onnxruntime; CUDA when available, else CPU) for each mel chunk -> 25 fps frames -> ffmpeg libx264
       |
       v
 ffmpeg mux with original speech (AAC 192k, +faststart) -> hasil.mp4
@@ -100,6 +100,23 @@ Measured with `scripts/e2e.mjs` on a 2 vCPU Linux container, photo `public/sampl
 
 Rendering is CPU bound; a longer script means more frames and roughly linear render time. The first frame is slower because the ONNX model is loaded into memory.
 
+On a machine with a CUDA GPU, `worker/main.py` uses the `CUDAExecutionProvider` of onnxruntime when the installed runtime supports it, and falls back to CPU otherwise. No GPU render time is measured in this table yet.
+
+## Run on Google Colab (GPU)
+
+The notebook [`colab/BicaraFoto_GPU.ipynb`](colab/BicaraFoto_GPU.ipynb) runs BicaraFoto on a free Colab GPU and gives you a public link.
+
+1. Open the notebook in [Google Colab](https://colab.research.google.com/) (File > Upload notebook, or open it from GitHub).
+2. Choose **Runtime > Change runtime type > T4 GPU**, then **Save**.
+3. Choose **Runtime > Run all** and wait a few minutes. The notebook installs Node.js 22, clones this repository, runs `npm install`, `npm run setup` and `npm run build`, replaces the CPU `onnxruntime` in `.venv` with `onnxruntime-gpu` (with CUDA and cuDNN wheels), checks that the Wav2Lip session uses CUDA, starts the app on port 8080 and opens a Cloudflare quick tunnel.
+4. The last cell prints the public URL (for example `https://....trycloudflare.com`). Open it and make a video.
+
+Notes:
+- The link is public and has no login. Anyone with the link can use the app.
+- The link works only while the Colab session is running. When the session stops, the link dies; run the notebook again to get a new link.
+- If cell 4 prints `CUDA tidak aktif`, the render still works on CPU. Check the GPU runtime and the `onnxruntime-gpu` install output.
+- The Wav2Lip model is for non-commercial use only, also on Colab.
+
 ## Project layout
 
 ```text
@@ -118,6 +135,7 @@ worker/                 Python worker
   mel.py                Wav2Lip mel spectrogram (numpy only)
 scripts/setup.mjs       download models, venv + pip, prisma generate / db push
 scripts/e2e.mjs         end-to-end test
+colab/                  Google Colab notebook (GPU + public link)
 models/                 downloaded models incl. Piper voice (not in git)
 data/                   SQLite database and per-project files (not in git)
 ```
