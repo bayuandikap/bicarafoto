@@ -1,0 +1,38 @@
+{
+  "name": "bicara-foto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BicaraFoto - make a talking-head video from one photo, a script and a voice. Local, free, CPU only.",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "next dev -H 0.0.0.0 -p 8080",
+    "build": "prisma generate && next build",
+    "start": "next start -H 0.0.0.0 -p 8080",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:edge": "node scripts/e2e.mjs --voice edge:gadis"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "ffmpeg-static": "5.2.0",
+    "ffprobe-static": "3.1.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.12",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "prisma": "6.19.3",
+    "typescript": "^5.9.0",
+    "wrangler": "4.148.0"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "ffmpeg-static@5.2.0": true,
+    "prisma@6.19.3": true
+  }
+}

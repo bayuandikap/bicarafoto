@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+.venv/
+
+# build output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# runtime data: database, uploaded photos, rendered videos
+/data/
+
+# model weights and tools (download with `npm run setup`)
+/models/*
+!/models/.gitkeep
+/.tools/
+/.ref/
+
+*.log
+.DS_Store
+
+# python cache
+__pycache__/
+*.pyc
+
+# Freebuff Sites local build config
+freebuff.*
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
